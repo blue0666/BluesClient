@@ -44,7 +44,7 @@ public final class ContainerGlowRenderer {
         failed = false;
     }
 
-    public static boolean render(float partial, List<BlockPos> positions) {
+    public static boolean render(float partial, List<BlockPos> positions, float red, float green, float blue) {
         float opacity = BCConfig.TileEntityEspTransparency.getIntegerValue() / 100F;
         if (positions.isEmpty() || opacity <= 0) return true;
         if (failed || !OpenGlHelper.isFramebufferEnabled() || !org.lwjgl.opengl.GLContext.getCapabilities().OpenGL20) return false;
@@ -131,6 +131,7 @@ public final class ContainerGlowRenderer {
             mask.bindFramebufferTexture();
             GL20.glUseProgram(program);
             GL20.glUniform1i(GL20.glGetUniformLocation(program, "silhouette"), 1);
+            GL20.glUniform3f(GL20.glGetUniformLocation(program, "outlineColor"), red, green, blue);
             drawQuad();
             GL20.glUseProgram(0);
             GlStateManager.depthMask(true);
@@ -175,8 +176,8 @@ public final class ContainerGlowRenderer {
         int p = GL20.glCreateProgram();
         try {
             attach(p, GL20.GL_VERTEX_SHADER, "#version 120\nvarying vec2 uv; void main(){gl_Position=gl_Vertex;uv=gl_Vertex.xy*.5+.5;}");
-            attach(p, GL20.GL_FRAGMENT_SHADER, "#version 120\nuniform sampler2D mask; uniform bool silhouette; uniform float opacity; varying vec2 uv;"
-                    + "void main(){vec4 c=texture2D(mask,uv); gl_FragColor=silhouette?vec4(vec3(1.),c.a):vec4(c.rgb,c.a*opacity);}");
+            attach(p, GL20.GL_FRAGMENT_SHADER, "#version 120\nuniform sampler2D mask; uniform bool silhouette; uniform vec3 outlineColor; uniform float opacity; varying vec2 uv;"
+                    + "void main(){vec4 c=texture2D(mask,uv); gl_FragColor=silhouette?vec4(outlineColor,c.a):vec4(c.rgb,c.a*opacity);}");
             GL20.glLinkProgram(p);
             if (GL20.glGetProgrami(p, GL20.GL_LINK_STATUS) == 0)
                 throw new IllegalStateException(GL20.glGetProgramInfoLog(p, 2048));

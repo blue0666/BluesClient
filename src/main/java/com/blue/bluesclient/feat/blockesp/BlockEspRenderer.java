@@ -21,11 +21,7 @@ public final class BlockEspRenderer {
 
     public static void prerender(RenderWorldLastEvent event){
         if (BCConfig.TileEntityEsp.getBooleanValue()) {
-            List<BlockPos> containers = BlockEspStore.getNormal();
-            if (BCConfig.TileEntityEspMode.getOptionListValue() != TileEntityEspMode.GLOW
-                    || !ContainerGlowRenderer.render(event.getPartialTicks(), containers)) {
-                render(event, containers, 1, 1, 1);
-            }
+            render(event, BlockEspStore.getNormal(), 1, 1, 1);
         }
         if(BCConfig.WitherSpawnerEsp.getBooleanValue()){BlockEspRenderer.render(event,BlockEspStore.getWither(),1,1,0);}
         if(BCConfig.GorgonSpawnerEsp.getBooleanValue()){BlockEspRenderer.render(event,BlockEspStore.getGorgon(),1,0,0);}
@@ -33,6 +29,8 @@ public final class BlockEspRenderer {
     }
 
     public static void render(RenderWorldLastEvent event, List<BlockPos> positions, float red, float green, float blue) {
+        if (BCConfig.TileEntityEspMode.getOptionListValue() == TileEntityEspMode.GLOW
+                && ContainerGlowRenderer.render(event.getPartialTicks(), positions, red, green, blue)) return;
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.world == null || mc.player == null) {
             return;
