@@ -15,8 +15,8 @@ import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-//原始伤害：ForgeHooks.onLivingHurt 进入总线之前（Mixin HEAD）
-//实际伤害：ForgeHooks.onLivingDamage 整次总线之后（Mixin RETURN）
+//原始输出：ForgeHooks.onLivingHurt 进入总线之前（Mixin HEAD）
+//结算输出：ForgeHooks.onLivingDamage 整次总线之后（Mixin RETURN）
 public abstract class OutgoingDamageDisplayHandler {
 
     private static int lastTargetId = -1;
@@ -102,7 +102,7 @@ public abstract class OutgoingDamageDisplayHandler {
 
         int tickN = lastTickLabel;
         String type = source.getDamageType();
-        String msg = greenTag("实际输出") + String.format(
+        String msg = greenTag("结算输出") + String.format(
                 " tick%d | 数值:%.2f | 类型:%s | 目标:%s",
                 tickN, finalAmount, type, target.getName());
         attacker.sendMessage(new TextComponentString(msg));

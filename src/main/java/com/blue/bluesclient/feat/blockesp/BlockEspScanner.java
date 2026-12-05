@@ -13,9 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class BlockEspScanner {
-    public static final int SCAN_RANGE = 64;
-    public static final int SCAN_INTERVAL_TICKS = 30;
-
     private BlockEspScanner() {
     }
 
@@ -23,26 +20,13 @@ public final class BlockEspScanner {
         Minecraft mc = Minecraft.getMinecraft();
         WorldClient world = mc.world;
         EntityPlayerSP player = mc.player;
-        if (world == null || player == null) {
-            BlockEspStore.clear();
-            return;
-        }
-
-        List<String> allow = BCConfig.TileEntityEspList.getStrings();
-
-        boolean isConfigClosed=BlockEspStore.isAllBlockEspConfigClosed();
-        if (isConfigClosed) {
-            BlockEspStore.clear();
-            return;
-        }
-
-        BlockPos origin = player.getPosition();
         int range = BCConfig.TileEntityEspDistance.getIntegerValue();
-        ;
-        if (range < 1 || range > 300) {
-            BlockEspStore.clear();
+        if (world == null || player == null || BlockEspStore.isAllBlockEspConfigClosed() || range < 1 || range > 300) {
+            BlockEspStore.clearScanResults();
             return;
         }
+        List<String> allow = BCConfig.TileEntityEspList.getStrings();
+        BlockPos origin = player.getPosition();
         int rangeSq = range * range;
 
 
@@ -83,7 +67,7 @@ public final class BlockEspScanner {
                 continue;
             }
             if (BCConfig.TileEntityEsp.getBooleanValue()){
-                if(BCConfig.TileEntityEspSkipOpened.getBooleanValue() && BlockEspStore.isOpenedContainer(pos)){continue;}
+                if(BCConfig.TileEntityEspSkipOpened.getBooleanValue() && BlockEspStore.isOpenedContainer(world, pos)){continue;}
                 foundNormalBlockList.add(pos.toImmutable());
             }
         }

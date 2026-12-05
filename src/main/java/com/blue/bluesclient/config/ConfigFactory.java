@@ -1,6 +1,7 @@
 package com.blue.bluesclient.config;
 
 import com.google.common.collect.ImmutableList;
+import fi.dy.masa.malilib.config.IConfigOptionListEntry;
 import fi.dy.masa.malilib.config.options.*;
 import fi.dy.masa.malilib.hotkeys.IHotkeyCallback;
 import fi.dy.masa.malilib.hotkeys.KeybindSettings;
@@ -19,6 +20,30 @@ public class ConfigFactory {
 
     public static ConfigBoolean ofLocalizedBoolean(String id, String defaultName) {
         return ofLocalizedBoolean(id, defaultName, false, DEFAULT_COMMENT);
+    }
+
+    public static ConfigOptionList ofLocalizedOptionList(String id, String name, IConfigOptionListEntry defaultValue) {
+        return ofLocalizedOptionList(id, name, defaultValue, DEFAULT_COMMENT);
+    }
+
+    public static ConfigOptionList ofLocalizedOptionList(String id, String name, IConfigOptionListEntry defaultValue, String comment) {
+        String key = "bluesclient.config." + id;
+        return new ConfigOptionList(name, defaultValue, comment) {
+            @Override
+            public String getPrettyName() {
+                return translateOrDefault(key + ".name", name);
+            }
+
+            @Override
+            public String getConfigGuiDisplayName() {
+                return getPrettyName();
+            }
+
+            @Override
+            public String getComment() {
+                return translateOrDefault(key + ".comment", comment);
+            }
+        };
     }
 
 

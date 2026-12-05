@@ -5,6 +5,12 @@
   "minVersion": "0.8",
   "compatibilityLevel": "JAVA_8",
   "client": [
+    "damagepipeline.ProtectionTraceMixin",
+    "damagepipeline.EntityPlayerTraceMixin",
+    "damagepipeline.EntityLivingBaseTraceMixin",
+    "damagepipeline.EnchantmentTraceMixin",
+    "damagepipeline.EventBusTraceMixin",
+    "damagepipeline.ForgeHooksTraceMixin",
     "allowflight.CPacketPlayerMixin",
     "allowflight.EntityPlayerSPFlightMixin",
     "allowflight.NetHandlerPlayClientMixin",

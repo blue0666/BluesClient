@@ -16,8 +16,8 @@ public final class BlockEspStore {
     private static final List<BlockPos> WITHER = new ArrayList<>();
     private static final List<BlockPos> GORGON = new ArrayList<>();
     private static final List<BlockPos> ELDERGUARDIAN = new ArrayList<>();
-    private static final int OPENED_MAX = 256;
-    private static final LinkedHashSet<BlockPos> OPENED = new LinkedHashSet<>();
+    private static final int OPENED_MAX = 1024;
+    private static final LinkedHashSet<Map.Entry<Integer, BlockPos>> OPENED = new LinkedHashSet<>();
 
 
     private BlockEspStore() {
@@ -59,10 +59,6 @@ public final class BlockEspStore {
         return Collections.unmodifiableList(new ArrayList<>(ELDERGUARDIAN));
     }
 
-    public static boolean isAllStoredListEmpty(){
-        return !BlockEspStore.getNormal().isEmpty() || !BlockEspStore.getWither().isEmpty() || !BlockEspStore.getGorgon().isEmpty() || !BlockEspStore.getElderguardian().isEmpty();
-    }
-
     public static boolean isAllBlockEspConfigClosed(){
         return !BCConfig.TileEntityEsp.getBooleanValue()&&
                 !BCConfig.WitherSpawnerEsp.getBooleanValue()&&
@@ -70,20 +66,27 @@ public final class BlockEspStore {
                 !BCConfig.ElderGuardianSpawnerEsp.getBooleanValue();
     }
 
-    public static synchronized void clear() {
+    public static synchronized void clearScanResults() {
         NORMAL.clear();
         WITHER.clear();
         GORGON.clear();
         ELDERGUARDIAN.clear();
+    }
+
+    public static synchronized void clearOpened() {
         OPENED.clear();
     }
 
-    private static void addOpened(BlockPos pos) {
-        BlockPos p = pos.toImmutable();
+    private static Map.Entry<Integer, BlockPos> openedKey(World world, BlockPos pos) {
+        return new AbstractMap.SimpleImmutableEntry<>(world.provider.getDimension(), pos.toImmutable());
+    }
+
+    private static void addOpened(World world, BlockPos pos) {
+        Map.Entry<Integer, BlockPos> p = openedKey(world, pos);
         OPENED.remove(p);
         OPENED.add(p);
         while (OPENED.size() > OPENED_MAX) {
-            Iterator<BlockPos> it = OPENED.iterator();
+            Iterator<?> it = OPENED.iterator();
             it.next();
             it.remove();
         }
@@ -98,19 +101,19 @@ public final class BlockEspStore {
         }
         return false;
     }
-    public static synchronized boolean isOpenedContainer(BlockPos pos) {
-        return OPENED.contains(pos);
+    public static synchronized boolean isOpenedContainer(World world, BlockPos pos) {
+        return OPENED.contains(openedKey(world, pos));
     }
 
     public static synchronized void markOpenedContainer(World world, BlockPos pos) {
-        addOpened(pos);
+        addOpened(world, pos);
         TileEntity te = world.getTileEntity(pos);
         if (!(te instanceof TileEntityChest)) return;
         TileEntityChest chest = (TileEntityChest) te;
         chest.checkForAdjacentChests();
-        if (chest.adjacentChestXNeg != null) addOpened(chest.adjacentChestXNeg.getPos());
-        if (chest.adjacentChestXPos != null) addOpened(chest.adjacentChestXPos.getPos());
-        if (chest.adjacentChestZNeg != null) addOpened(chest.adjacentChestZNeg.getPos());
-        if (chest.adjacentChestZPos != null) addOpened(chest.adjacentChestZPos.getPos());
+        if (chest.adjacentChestXNeg != null) addOpened(world, chest.adjacentChestXNeg.getPos());
+        if (chest.adjacentChestXPos != null) addOpened(world, chest.adjacentChestXPos.getPos());
+        if (chest.adjacentChestZNeg != null) addOpened(world, chest.adjacentChestZNeg.getPos());
+        if (chest.adjacentChestZPos != null) addOpened(world, chest.adjacentChestZPos.getPos());
     }
 }

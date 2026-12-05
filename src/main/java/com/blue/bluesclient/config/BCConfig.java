@@ -58,10 +58,11 @@ public class BCConfig implements IConfigHandler {
     public static final ConfigString LockWorldSeed = ofLocalizedString("lockworldseed", "开锁世界种子", "", "如果服务器中，输入种子才可以解出密码");
 
     public static final ConfigBoolean ToolTipScroller = ofLocalizedBoolean("tooltipscroller", "物品信息拖动", false, "Shift+滚轮上下拖动物品的属性信息界面");
-    public static final ConfigBoolean TileEntityEsp = ofLocalizedBoolean("tileentityesp", "容器透视", false, "对寄生虫大楼有奇效");
-    public static final ConfigInteger TileEntityEspDistance = ofLocalizedInteger("tileentityespdistance", "容器透视距离", 64, 1, 256);
-    public static final ConfigInteger TileEntityEspTransparency = ofLocalizedInteger("tileentityesptransparency", "容器透视透明度", 100, 0, 100, "大量的白色方框有点眼花，自选适当调低透明度");
-    public static final ConfigBoolean TileEntityEspSkipOpened = ofLocalizedBoolean("tileentityespskipopened", "容器透视取消已打开", false);
+    public static final ConfigBoolean TileEntityEsp = ofLocalizedBoolean("tileentityesp", "容器高亮", false, "对寄生虫大楼有奇效");
+    public static final ConfigOptionList TileEntityEspMode = ofLocalizedOptionList("tileentityespmode", "容器高亮渲染模式", com.blue.bluesclient.feat.blockesp.TileEntityEspMode.OUTLINE);
+    public static final ConfigInteger TileEntityEspDistance = ofLocalizedInteger("tileentityespdistance", "容器高亮距离", 64, 1, 256);
+    public static final ConfigInteger TileEntityEspTransparency = ofLocalizedInteger("tileentityesptransparency", "容器高亮透明度", 100, 0, 100, "大量的白色方框有点眼花，自选适当调低透明度");
+    public static final ConfigBoolean TileEntityEspSkipOpened = ofLocalizedBoolean("tileentityespskipopened", "容器高亮取消已打开", true);
     public static final ConfigBoolean EverythingNunchaku = ofLocalizedBoolean("everythingnunchaku", "万物双截棍:仅武器", false, "让武器都使用双截棍的自动满蓄力攻击\n功能搬运自cdstk，特别鸣谢");
     public static final ConfigBoolean EverythingNunchakuAllowAll = ofLocalizedBoolean("everythingnunchakuallowall", "万物双截棍:所有物品", false, "忽略白名单，任意主手物品都可长按连打");
     public static final ConfigBoolean RLCombatOffhand = ofLocalizedBoolean("rlcombatoffhand", "万物双截棍:开启副手", false, "开启副手攻击\n" + TextFormatting.YELLOW + "Tips:可攻击的副手由服务端限制，例如双截棍在默认服务器中无法生效\n单人档需修改配置才能生效" + TextFormatting.RESET);
@@ -71,7 +72,7 @@ public class BCConfig implements IConfigHandler {
     public static final ConfigBoolean FastLeftClick = ofLocalizedBoolean("fastleftclick", "左键连点", false, "比tweakeroo更好的地方在于切换界面就会自动关闭，并兼容RLCombat\n如果安装了其他的万物双截棍，则该连点器无法生效");
 
     public static final List<IConfigBase> LIST;
-    public static final ConfigStringList TileEntityEspList = ofLocalizedStringList("tileentityesplist", "透视容器列表", ImmutableList.of("minecraft:chest"));
+    public static final ConfigStringList TileEntityEspList = ofLocalizedStringList("tileentityesplist", "高亮容器列表", ImmutableList.of("minecraft:chest"));
     public static final ConfigStringList SneakOpenBlockList = ofLocalizedStringList("sneakopenblocklist", "潜行开箱列表",
             ImmutableList.of(
                     "minecraft:chest",
@@ -115,7 +116,7 @@ public class BCConfig implements IConfigHandler {
     public static final ConfigHotkey AlwaysSneakToggle = ofLocalizedHotkey("alwayssneaktoggle", "切换一直潜行", "", "开启一直潜行");
     public static final ConfigHotkey EverythingNunchakuToggle = ofLocalizedHotkey("everythingnunchakutoggle", "切换万物双截棍", "", "开启万物双截棍");
     public static final ConfigHotkey FlightToggle = ofLocalizedHotkey("flighttoggle", "切换飞行调试", "");
-    public static final ConfigHotkey ToggleTileEntityESP = ofLocalizedHotkey("toggletileentityesp","切换容器透视","");
+    public static final ConfigHotkey ToggleTileEntityESP = ofLocalizedHotkey("toggletileentityesp","切换容器高亮","");
     public static final ConfigHotkey FastRightClickToggle = ofLocalizedHotkey("fastrightclicktoggle", "切换右键连点", "");
     public static final ConfigHotkey FastLeftClickToggle = ofLocalizedHotkey("fastleftclicktoggle", "切换左键连点", "");
 
@@ -136,6 +137,7 @@ public class BCConfig implements IConfigHandler {
     public static final List<ConfigBase> DEBUG;
     public static final ConfigBoolean DamageDisplayHurt = ofLocalizedBoolean("damagedisplayhurt", "伤害调试:受击", false, "在左下角实时显示玩家受到的伤害来源与类型，包括非<伤害>的血量变化\n" + TextFormatting.YELLOW + "服务器中不生效" + TextFormatting.RESET);
     public static final ConfigBoolean DamageDisplayAttack = ofLocalizedBoolean("damagedisplayattack", "伤害调试:攻击", false, "在左下角实时显示玩家造成的伤害\n原始伤害：ForgeHooks.onLivingHurt 进入总线之前\n实际伤害：ForgeHooks.onLivingDamage 整次总线之后\n" + TextFormatting.YELLOW + "服务器中不生效" + TextFormatting.RESET);
+    public static final ConfigBoolean DamageDisplayPipeline = ofLocalizedBoolean("damagedisplaypipeline", "伤害调试：管线", false, "伤害管线全链路计算流程展示 + TextFormatting.YELLOW + \"服务器中不生效\" + TextFormatting.RESET");
     public static final ConfigBoolean NoDamageFallOff = ofLocalizedBoolean("nodamagefalloff", "禁用伤害衰减", false, "禁用德雷版本的伤害衰减系统\n" + TextFormatting.YELLOW + "服务器中不生效" + TextFormatting.RESET);
     public static final ConfigBoolean FlightDebug = ofLocalizedBoolean("flightdebug", "飞行调试", false, "飞行的药水指环Plus");
     public static final ConfigBoolean UpdateSuppressionBlock = ofLocalizedBoolean("updatesuppressionblock", "模拟更新抑制", false, "将潜影盒命名为<更新抑制器>或者<updatesuppressor>，会由比较器抛出异常\n" + TextFormatting.YELLOW + "如果你不知道什么是更新抑制，请不要动这个" + TextFormatting.RESET);
@@ -149,6 +151,7 @@ public class BCConfig implements IConfigHandler {
                 AutoUnlockInstant,
                 LockWorldSeed,
                 TileEntityEsp,
+                TileEntityEspMode,
                 TileEntityEspDistance,
                 TileEntityEspTransparency,
                 TileEntityEspSkipOpened,
@@ -192,6 +195,7 @@ public class BCConfig implements IConfigHandler {
         DEBUG = ImmutableList.of(
                 DamageDisplayHurt,
                 DamageDisplayAttack,
+                DamageDisplayPipeline,
                 NoDamageFallOff,
                 FlightDebug,
                 UpdateSuppressionBlock,

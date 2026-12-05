@@ -32,6 +32,11 @@ public class OpenedContainerHandler {
     private static final int PENDING_TTL_TICKS = 40;
     private static int pendingAge;
 
+    static void clearPending() {
+        pendingPos = null;
+        pendingAge = 0;
+    }
+
     @SideOnly(Side.CLIENT)
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {

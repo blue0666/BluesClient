@@ -23,15 +23,18 @@ bluesclient.config.lockworldseed.comment=如果服务器中，输入种子才可
 bluesclient.config.tooltipscroller.name=物品信息拖动
 bluesclient.config.tooltipscroller.comment=Shift+滚轮上下拖动物品的属性信息界面
 
-bluesclient.config.tileentityesp.name=容器透视
+bluesclient.config.tileentityesp.name=容器高亮
+bluesclient.config.tileentityespmode.name=容器高亮渲染模式
+bluesclient.config.tileentityespmode.outline=描边
+bluesclient.config.tileentityespmode.glow=高亮
 bluesclient.config.tileentityesp.comment=对寄生虫大楼有奇效
 
-bluesclient.config.tileentityespdistance.name=容器透视距离
+bluesclient.config.tileentityespdistance.name=容器高亮距离
 
-bluesclient.config.tileentityesptransparency.name=容器透视透明度
+bluesclient.config.tileentityesptransparency.name=容器高亮透明度
 bluesclient.config.tileentityesptransparency.comment=大量的白色方框有点眼花，自选适当调低透明度
 
-bluesclient.config.tileentityespskipopened.name=容器透视取消已打开
+bluesclient.config.tileentityespskipopened.name=容器高亮取消已打开
 
 bluesclient.config.everythingnunchaku.name=万物双截棍:仅武器
 bluesclient.config.everythingnunchaku.comment=让武器都使用双截棍的自动满蓄力攻击\n功能搬运自cdstk，特别鸣谢
@@ -54,7 +57,7 @@ bluesclient.config.fastrightclick.comment=比tweakeroo更好的地方在于切�
 bluesclient.config.fastleftclick.name=左键连点
 bluesclient.config.fastleftclick.comment=比tweakeroo更好的地方在于切换界面就会自动关闭，并兼容RLCombat\n如果安装了其他的万物双截棍，则该连点器无法生效
 
-bluesclient.config.tileentityesplist.name=透视容器列表
+bluesclient.config.tileentityesplist.name=高亮容器列表
 
 bluesclient.config.sneakopenblocklist.name=潜行开箱列表
 
@@ -77,7 +80,7 @@ bluesclient.config.everythingnunchakutoggle.comment=开启万物双截棍
 
 bluesclient.config.flighttoggle.name=切换飞行调试
 
-bluesclient.config.toggletileentityesp.name=切换容器透视
+bluesclient.config.toggletileentityesp.name=切换容器高亮
 
 bluesclient.config.fastrightclicktoggle.name=切换右键连点
 
@@ -130,4 +133,7 @@ bluesclient.config.updatesuppressionblock.name=§6模拟更新抑制§r
 bluesclient.config.updatesuppressionblock.comment=将潜影盒命名为<更新抑制器>或者<updatesuppressor>，会由比较器抛出异常\n§e如果你不知道什么是更新抑制，请不要动这个§r
 
 bluesclient.config.enchantmentdebug.name=§6附魔调试§r
-bluesclient.config.enchantmentdebug.comment=回调净化之刃，侮辱之刃，强化锋利的机制到293中
+bluesclient.config.enchantmentdebug.comment=回调净化之刃，侮辱之刃，强化锋利的机制到293中\n§e服务器中不生效§r
+
+bluesclient.config.damagedisplaypipeline.name=§6伤害调试：管线§r
+bluesclient.config.damagedisplaypipeline.comment=伤害管线全链路计算流程展示\n§e服务器中不生效§r

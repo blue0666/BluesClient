@@ -1,6 +1,7 @@
 package com.blue.bluesclient.feat.blockesp;
 
 import com.blue.bluesclient.config.BCConfig;
+import com.blue.bluesclient.feat.blockesp.glow.ContainerGlowRenderer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
@@ -19,7 +20,13 @@ public final class BlockEspRenderer {
     }
 
     public static void prerender(RenderWorldLastEvent event){
-        if(BCConfig.TileEntityEsp.getBooleanValue()){BlockEspRenderer.render(event,BlockEspStore.getNormal(),1,1,1);}
+        if (BCConfig.TileEntityEsp.getBooleanValue()) {
+            List<BlockPos> containers = BlockEspStore.getNormal();
+            if (BCConfig.TileEntityEspMode.getOptionListValue() != TileEntityEspMode.GLOW
+                    || !ContainerGlowRenderer.render(event.getPartialTicks(), containers)) {
+                render(event, containers, 1, 1, 1);
+            }
+        }
         if(BCConfig.WitherSpawnerEsp.getBooleanValue()){BlockEspRenderer.render(event,BlockEspStore.getWither(),1,1,0);}
         if(BCConfig.GorgonSpawnerEsp.getBooleanValue()){BlockEspRenderer.render(event,BlockEspStore.getGorgon(),1,0,0);}
         if(BCConfig.ElderGuardianSpawnerEsp.getBooleanValue()){BlockEspRenderer.render(event,BlockEspStore.getElderguardian(),1,1,0);}

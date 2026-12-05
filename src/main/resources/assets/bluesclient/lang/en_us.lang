@@ -23,6 +23,9 @@ bluesclient.config.tooltipscroller.name=ToolTipScroller
 bluesclient.config.tooltipscroller.comment=Hold Shift and scroll the mouse wheel to scroll item tooltips.
 
 bluesclient.config.tileentityesp.name=TileEntityEsp
+bluesclient.config.tileentityespmode.name=TileEntityEspMode
+bluesclient.config.tileentityespmode.outline=Outline
+bluesclient.config.tileentityespmode.glow=Glow
 bluesclient.config.tileentityesp.comment=Especially useful in parasite buildings.
 
 bluesclient.config.tileentityespdistance.name=TileEntityEspDistance
@@ -130,3 +133,6 @@ bluesclient.config.updatesuppressionblock.comment=Name a shulker box <更新抑�
 
 bluesclient.config.enchantmentdebug.name=§6EnchantmentDebug§r
 bluesclient.config.enchantmentdebug.comment=Roll back performance of many enchantments into 293.
+
+bluesclient.config.damagedisplaypipeline.name=§6DamageDisplayPipeline§r
+bluesclient.config.damagedisplaypipeline.comment=Trace player damage calculations and Forge listeners in singleplayer chat.

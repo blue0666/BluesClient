@@ -22,6 +22,7 @@
   ],
   "server": [],
   "client": [
+    "bettercombatmod.AttackPanelMixin",
     "bettercombatmod.BetterSurvivalHandler_Mixin",
     "bettercombatmod.BetterSurvivalHandler_MixinLegacy",
     "bettercombatmod.EventHandlersClient_Invoker",
