@@ -1,6 +1,8 @@
 package com.blue.bluesclient.config;
 
 import com.blue.bluesclient.BluesClient;
+import com.blue.bluesclient.feat.entityglowing.EliteSettings;
+import com.blue.bluesclient.feat.entityglowing.VillagerSettings;
 import com.blue.bluesclient.feat.everythingnunchaku.NunchakuConfigProvider;
 import com.google.common.collect.ImmutableList;
 import fi.dy.masa.malilib.config.IConfigHandler;
@@ -59,7 +61,7 @@ public class BCConfig implements IConfigHandler {
 
     public static final ConfigBoolean ToolTipScroller = ofLocalizedBoolean("tooltipscroller", "物品信息拖动", false, "Shift+滚轮上下拖动物品的属性信息界面");
     public static final ConfigBoolean TileEntityEsp = ofLocalizedBoolean("tileentityesp", "容器高亮", false, "对寄生虫大楼有奇效");
-    public static final ConfigOptionList TileEntityEspMode = ofLocalizedOptionList("tileentityespmode", "容器高亮渲染模式", com.blue.bluesclient.feat.blockesp.TileEntityEspMode.OUTLINE);
+    public static final ConfigOptionList TileEntityEspMode = ofLocalizedOptionList("tileentityespmode", "容器高亮渲染模式", com.blue.bluesclient.feat.blockesp.TileEntityEspMode.GLOW);
     public static final ConfigInteger TileEntityEspDistance = ofLocalizedInteger("tileentityespdistance", "容器高亮距离", 64, 1, 256);
     public static final ConfigInteger TileEntityEspTransparency = ofLocalizedInteger("tileentityesptransparency", "容器高亮透明度", 100, 0, 100, "大量的白色方框有点眼花，自选适当调低透明度");
     public static final ConfigBoolean TileEntityEspSkipOpened = ofLocalizedBoolean("tileentityespskipopened", "容器高亮取消已打开", true);
@@ -85,6 +87,8 @@ public class BCConfig implements IConfigHandler {
                     "rustic:barrel",
                     "rustic:cabinet"
             ));
+    public static final ConfigStringList HighlightEliteMobList = ofLocalizedStringList("highlightelitemoblist", "精英怪高亮列表", EliteSettings.defaults());
+    public static final ConfigStringList HighlightVillagerList = ofLocalizedStringList("highlightvillagerlist", "村民高亮列表", VillagerSettings.defaults());
     public static final ConfigStringList NunchakuItemClassWhitelist = ofLocalizedStringList("nunchakuitemclasswhitelist",
             "双截棍:物品类白名单",
             ImmutableList.of(
@@ -126,12 +130,13 @@ public class BCConfig implements IConfigHandler {
     public static final ConfigBoolean GorgonSpawnerEsp = ofLocalizedBoolean("gorgonspawneresp", "蛇发女妖刷怪笼警告", false, "透视警告美杜莎刷怪笼");
     public static final ConfigBoolean ElderGuardianSpawnerEsp = ofLocalizedBoolean("elderguardianspawneresp", "远古守卫者刷怪笼警告", false, "透视警告远古守卫者刷怪笼");
     public static final ConfigBoolean BlockFakeLibrarianTrade = ofLocalizedBoolean("blockfakelibrariantrade", "禁用伪人村民交互", false, "拦截与伪人村民右键导致的爆炸与debuff\n高亮白袍村民请使用DebrisClient");
+    public static final ConfigBoolean HighlightVillager = ofLocalizedBoolean("highlightvillager", "村民高亮", false, "默认高亮白袍");
+    public static final ConfigBoolean HighlightEliteMob = ofLocalizedBoolean("highlightelitemob", "精英怪高亮", false, "默认只高亮粘性和生锈");
     public static final ConfigBoolean DisableIronSkinRenderer = ofLocalizedBoolean("disableironskinrenderer", "禁用钢铁皮肤渲染", false, "这个效果太丑陋了\n不是我喜欢的效果，直接禁用");
     public static final ConfigBoolean DisableCompassHUD = ofLocalizedBoolean("disablecompasshud", "禁用指南针手持坐标", false, "指南针拿着的时候很挡视野，例如1.5幸运的彩蛋物品\n这里将其禁用，因为直接看F3的坐标就行了");
     public static final ConfigBoolean NoHiddenFlag = ofLocalizedBoolean("nohiddenflag", "显示隐藏标签", false, "光标对准物品后按Shift，显示隐藏标签与潘多拉诅咒附魔\n对诅咒物品有奇效\n注：可能与DebrisClient的额外显示互相覆写");
     public static final ConfigBoolean NoSRPBiomeFog = ofLocalizedBoolean("nosrpbiomefog", "禁用寄生虫群系迷雾", false);
     public static final ConfigBoolean NoSRPBlockSpread = ofLocalizedBoolean("nosrpblockspread", "禁用寄生虫方块污染", false, "彻底禁用寄生虫群系的任何方块污染动作\n这一事件能给游戏带来巨额计算压力\n" + TextFormatting.YELLOW + "仅单人游戏中生效" + TextFormatting.RESET);
-    public static final ConfigBoolean HighlightRustMob = ofLocalizedBoolean("highlightrustmob", "高亮生锈精英怪", false, "高亮警告生锈精英怪\n对后期玩家也有极大的威胁");
     public static final ConfigBoolean GammaOverride = ofLocalizedBoolean("gammaoverride", "伽马覆写", false);
 
     public static final List<ConfigBase> DEBUG;
@@ -166,6 +171,8 @@ public class BCConfig implements IConfigHandler {
         LIST = ImmutableList.of(
                 TileEntityEspList,
                 SneakOpenBlockList,
+                HighlightEliteMobList,
+                HighlightVillagerList,
                 NunchakuItemIDWhitelist,
                 NunchakuItemIDBlacklist,
                 NunchakuEntityBlacklist
@@ -184,12 +191,13 @@ public class BCConfig implements IConfigHandler {
                 GorgonSpawnerEsp,
                 ElderGuardianSpawnerEsp,
                 BlockFakeLibrarianTrade,
+                HighlightVillager,
+                HighlightEliteMob,
                 DisableIronSkinRenderer,
                 DisableCompassHUD,
                 NoHiddenFlag,
                 NoSRPBiomeFog,
                 NoSRPBlockSpread,
-                HighlightRustMob,
                 GammaOverride
         );
         DEBUG = ImmutableList.of(

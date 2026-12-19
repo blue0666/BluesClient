@@ -1,76 +1,56 @@
 package com.blue.bluesclient.feat.blockesp;
 
 import com.blue.bluesclient.config.BCConfig;
+import com.blue.bluesclient.feat.blockesp.glow.BlockBatch;
 import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityChest;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 import java.util.*;
 
-//方块透视扫描结果缓存与配置记录
+/** Render candidates belong to the current world. Opened containers live until disconnect. */
 public final class BlockEspStore {
-    private static final List<BlockPos> NORMAL = new ArrayList<>();
-    private static final List<BlockPos> WITHER = new ArrayList<>();
-    private static final List<BlockPos> GORGON = new ArrayList<>();
-    private static final List<BlockPos> ELDERGUARDIAN = new ArrayList<>();
+    private static final Map<Integer, List<TileEntity>> tiles = new LinkedHashMap<>();
+    private static SectionSearch sections;
     private static final int OPENED_MAX = 1024;
     private static final LinkedHashSet<Map.Entry<Integer, BlockPos>> OPENED = new LinkedHashSet<>();
 
+    private BlockEspStore() {}
 
-    private BlockEspStore() {
+    static void beginFrame(SectionSearch search) {
+        sections = search;
+        tiles.clear();
     }
 
-    public static synchronized void setNormal(List<BlockPos> next) {
-        NORMAL.clear();
-        NORMAL.addAll(next);
+    static void addTile(TileEntity tile, int rgb) {
+        tiles.computeIfAbsent(rgb, key -> new ArrayList<>()).add(tile);
     }
 
-    public static synchronized List<BlockPos> getNormal() {
-        return Collections.unmodifiableList(new ArrayList<>(NORMAL));
+    public static boolean hasTargets() {
+        return !tiles.isEmpty() || sections != null && sections.hasTargets();
     }
 
-    public static synchronized void setWither(List<BlockPos> next) {
-        WITHER.clear();
-        WITHER.addAll(next);
-    }
-
-    public static synchronized List<BlockPos> getWither() {
-        return Collections.unmodifiableList(new ArrayList<>(WITHER));
-    }
-
-    public static synchronized void setGorgon(List<BlockPos> next) {
-        GORGON.clear();
-        GORGON.addAll(next);
-    }
-
-    public static synchronized List<BlockPos> getGorgon() {
-        return Collections.unmodifiableList(new ArrayList<>(GORGON));
-    }
-
-    public static synchronized void setElderguardian(List<BlockPos> next) {
-        ELDERGUARDIAN.clear();
-        ELDERGUARDIAN.addAll(next);
-    }
-
-    public static synchronized List<BlockPos> getElderguardian() {
-        return Collections.unmodifiableList(new ArrayList<>(ELDERGUARDIAN));
-    }
-
-    public static boolean isAllBlockEspConfigClosed(){
-        return !BCConfig.TileEntityEsp.getBooleanValue()&&
-                !BCConfig.WitherSpawnerEsp.getBooleanValue()&&
-                !BCConfig.GorgonSpawnerEsp.getBooleanValue()&&
-                !BCConfig.ElderGuardianSpawnerEsp.getBooleanValue();
-    }
-
-    public static synchronized void clearScanResults() {
-        NORMAL.clear();
-        WITHER.clear();
-        GORGON.clear();
-        ELDERGUARDIAN.clear();
+    // A null frustum collects all in-range targets, including those behind the camera.
+    public static void collectVisible(Frustum frustum, Map<Integer, BlockBatch> output) {
+        if (sections != null) sections.collectVisible(frustum, output);
+        for (Map.Entry<Integer, List<TileEntity>> group : tiles.entrySet()) {
+            BlockBatch result = null;
+            for (TileEntity tile : group.getValue()) {
+                if (tile.isInvalid()) continue;
+                if (frustum != null) {
+                    AxisAlignedBB box = tile.getRenderBoundingBox();
+                    if (box != null && box != TileEntity.INFINITE_EXTENT_AABB && !frustum.isBoundingBoxInFrustum(box)) continue;
+                }
+                if (result == null) result = output.computeIfAbsent(group.getKey(), key -> new BlockBatch());
+                result.add(tile.getPos());
+            }
+        }
     }
 
     public static synchronized void clearOpened() {
@@ -82,25 +62,26 @@ public final class BlockEspStore {
     }
 
     private static void addOpened(World world, BlockPos pos) {
-        Map.Entry<Integer, BlockPos> p = openedKey(world, pos);
-        OPENED.remove(p);
-        OPENED.add(p);
-        while (OPENED.size() > OPENED_MAX) {
+        Map.Entry<Integer, BlockPos> key = openedKey(world, pos);
+        OPENED.remove(key);
+        OPENED.add(key);
+        if (OPENED.size() > OPENED_MAX) {
             Iterator<?> it = OPENED.iterator();
             it.next();
             it.remove();
         }
     }
 
-    public static synchronized boolean isTrackedContainer(World world, BlockPos pos){
-        List<String> allow = BCConfig.TileEntityEspList.getStrings();
-        Block block = world.getBlockState(pos).getBlock();
-        ResourceLocation id = Block.REGISTRY.getNameForObject(block);
-        if (allow.contains(id.toString())) {
-           return true;
+    static boolean isTrackedContainer(World world, BlockPos pos) {
+        IBlockState state = world.getBlockState(pos);
+        if (!state.getBlock().hasTileEntity(state)) return false;
+        ResourceLocation id = Block.REGISTRY.getNameForObject(state.getBlock());
+        for (String name : BCConfig.TileEntityEspList.getStrings()) {
+            if (name != null && !name.trim().isEmpty() && new ResourceLocation(name.trim()).equals(id)) return true;
         }
         return false;
     }
+
     public static synchronized boolean isOpenedContainer(World world, BlockPos pos) {
         return OPENED.contains(openedKey(world, pos));
     }

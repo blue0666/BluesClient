@@ -1,5 +1,6 @@
 package com.blue.bluesclient.config;
 
+import com.blue.bluesclient.feat.entityglowing.EliteSettings;
 import com.google.common.collect.ImmutableList;
 import fi.dy.masa.malilib.config.IConfigOptionListEntry;
 import fi.dy.masa.malilib.config.options.*;

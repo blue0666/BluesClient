@@ -57,8 +57,8 @@ dependencies {
     compileOnly rfg.deobf("curse.maven:dynamic-surroundings-huds-${dshuds_version}")
     compileOnly rfg.deobf("curse.maven:first-aid-${firstaid_version}")
     compileOnly rfg.deobf("curse.maven:scape-and-run-parasites-${srparasites_version}")
-    //compileOnly rfg.deobf(files("libs/SRParasites-1.12.2v1.9.21.jar"))
     compileOnly rfg.deobf("curse.maven:atomicstrykers-infernal-mobs-${infernalmobs_version}")
+    runtimeOnly rfg.deobf("curse.maven:atomicstrykers-infernal-mobs-${infernalmobs_version}")
 
     compileOnly rfg.deobf("curse.maven:better-survival-mod-${bettersurvival_version}")
     compileOnly rfg.deobf("curse.maven:reach-fix-${reachfix_version}")

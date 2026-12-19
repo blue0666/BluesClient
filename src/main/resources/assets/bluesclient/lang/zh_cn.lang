@@ -61,6 +61,10 @@ bluesclient.config.tileentityesplist.name=高亮容器列表
 
 bluesclient.config.sneakopenblocklist.name=潜行开箱列表
 
+bluesclient.config.highlightelitemoblist.name=精英怪高亮列表
+
+bluesclient.config.highlightvillagerlist.name=村民高亮列表
+
 bluesclient.config.nunchakuitemclasswhitelist.name=双截棍:物品类白名单
 
 bluesclient.config.nunchakuitemidwhitelist.name=万物双截棍:物品ID白名单
@@ -96,7 +100,13 @@ bluesclient.config.elderguardianspawneresp.name=远古守卫者刷怪笼警告
 bluesclient.config.elderguardianspawneresp.comment=透视警告远古守卫者刷怪笼
 
 bluesclient.config.blockfakelibrariantrade.name=禁用伪人村民交互
-bluesclient.config.blockfakelibrariantrade.comment=拦截与伪人村民右键导致的爆炸与debuff\n高亮白袍村民请使用DebrisClient
+bluesclient.config.blockfakelibrariantrade.comment=拦截与伪人村民右键导致的爆炸与debuff
+
+bluesclient.config.highlightvillager.name=村民高亮
+bluesclient.config.highlightvillager.comment=默认高亮白袍\n由于底层代码缺陷，高亮颜色只能是一级职业\n例如无法区分白袍的图书管理员和制图师
+
+bluesclient.config.highlightelitemob.name=精英怪高亮
+bluesclient.config.highlightelitemob.comment=默认高亮粘性和生锈精英怪
 
 bluesclient.config.disableironskinrenderer.name=禁用钢铁皮肤渲染
 bluesclient.config.disableironskinrenderer.comment=这个效果太丑陋了\n不是我喜欢的效果，直接禁用
@@ -112,9 +122,6 @@ bluesclient.config.nosrpbiomefog.name=禁用寄生虫群系迷雾
 bluesclient.config.nosrpblockspread.name=§6禁用寄生虫方块污染§r
 bluesclient.config.nosrpblockspread.comment=彻底禁用寄生虫群系的任何方块污染动作\n这一事件能给游戏带来巨额计算压力\n§e仅单人游戏中生效§r
 
-bluesclient.config.highlightrustmob.name=高亮生锈精英怪
-bluesclient.config.highlightrustmob.comment=高亮警告生锈精英怪\n对后期玩家也有极大的威胁
-
 bluesclient.config.gammaoverride.name=伽马覆写
 
 bluesclient.config.damagedisplayhurt.name=§6伤害调试:受击§r
@@ -122,6 +129,9 @@ bluesclient.config.damagedisplayhurt.comment=在左下角实时显示玩家受�
 
 bluesclient.config.damagedisplayattack.name=§6伤害调试:攻击§r
 bluesclient.config.damagedisplayattack.comment=在左下角实时显示玩家造成的伤害\n原始伤害：ForgeHooks.onLivingHurt 进入总线之前\n实际伤害：ForgeHooks.onLivingDamage 整次总线之后\n§e服务器中不生效§r
+
+bluesclient.config.damagedisplaypipeline.name=§6伤害调试：管线§r
+bluesclient.config.damagedisplaypipeline.comment=如果好奇伤害精确到每一步怎么算的，可以看这个\n§e服务器中不生效§r
 
 bluesclient.config.nodamagefalloff.name=§6禁用伤害衰减§r
 bluesclient.config.nodamagefalloff.comment=禁用德雷版本的伤害衰减系统\n§e服务器中不生效§r
@@ -135,5 +145,16 @@ bluesclient.config.updatesuppressionblock.comment=将潜影盒命名为<更新�
 bluesclient.config.enchantmentdebug.name=§6附魔调试§r
 bluesclient.config.enchantmentdebug.comment=回调净化之刃，侮辱之刃，强化锋利的机制到293中\n§e服务器中不生效§r
 
-bluesclient.config.damagedisplaypipeline.name=§6伤害调试：管线§r
-bluesclient.config.damagedisplaypipeline.comment=伤害管线全链路计算流程展示\n§e服务器中不生效§r
+bluesclient.elite.search=搜索词条
+
+bluesclient.profession.minecraft.farmer=农民
+
+bluesclient.profession.minecraft.librarian=图书管理员
+
+bluesclient.profession.minecraft.priest=牧师
+
+bluesclient.profession.minecraft.smith=铁匠
+
+bluesclient.profession.minecraft.butcher=屠夫
+
+bluesclient.profession.minecraft.nitwit=傻子

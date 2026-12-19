@@ -12,9 +12,9 @@ public final class AttackPanel {
 
     public static void record(EntityPlayer player, IAttributeInstance attribute, double value, boolean offhand) {
         if (DamageTrace.active()) {
-            DamageTrace.section("ATTACK_DAMAGE");
-            DamageTrace.summary("可暴击：");
-            DamageTrace.line("伤害基值：" + DamageTrace.number(attribute.getBaseValue()));
+            DamageReport report = DamageTrace.report();
+            report.panel(value);
+            report.panelLine("伤害基值：" + DamageTrace.number(attribute.getBaseValue()));
             Map<UUID, String> sources = new HashMap<>();
             for (PotionEffect effect : player.getActivePotionEffects()) {
                 AttributeModifier modifier = effect.getPotion().getAttributeModifierMap().get(attribute.getAttribute());
@@ -38,12 +38,11 @@ public final class AttackPanel {
                     if (op == 0) running += mod.getAmount();
                     else if (op == 1) running += stageBase * mod.getAmount();
                     else running *= 1 + mod.getAmount();
-                    DamageTrace.line(sources.getOrDefault(mod.getID(), mod.getName())
+                    if (!DamageReport.changed(before, running)) continue;
+                    report.panelLine(sources.getOrDefault(mod.getID(), mod.getName())
                             + "：" + DamageTrace.number(before) + "->" + DamageTrace.number(running));
                 }
             }
-            DamageTrace.summary("合计：" + DamageTrace.number(value));
-            DamageTrace.summary("不可暴击：");
         }
     }
 }

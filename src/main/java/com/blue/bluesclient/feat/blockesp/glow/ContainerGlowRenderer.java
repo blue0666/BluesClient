@@ -1,168 +1,145 @@
 package com.blue.bluesclient.feat.blockesp.glow;
 
-import com.blue.bluesclient.config.BCConfig;
-import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.*;
-import net.minecraft.client.renderer.texture.TextureMap;
-import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.client.shader.ShaderGroup;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumBlockRenderType;
-import net.minecraft.util.math.BlockPos;
 import org.apache.logging.log4j.LogManager;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GLContext;
 
-import java.util.List;
+import java.io.IOException;
+import java.nio.IntBuffer;
+import java.util.Map;
 
-/** Render container silhouettes with their own depth buffer, then composite their outer edges. */
+/** Draw same-colour targets together, then use Minecraft's entity outline and blur. */
 public final class ContainerGlowRenderer {
+    private static final IntBuffer VIEWPORT = BufferUtils.createIntBuffer(16);
+    private static BlockMaskBatch batch;
     private static Framebuffer mask;
     private static ShaderGroup outline;
-    private static int outlineWidth, outlineHeight;
-    private static int program;
+    private static int program, silhouetteUniform, colorUniform, opacityUniform;
     private static boolean failed;
 
     private ContainerGlowRenderer() {}
 
     public static void release() {
-        if (outline != null) {
-            outline.deleteShaderGroup();
-            outline = null;
-            outlineWidth = outlineHeight = 0;
-        }
-        if (mask != null) {
-            mask.deleteFramebuffer();
-            mask = null;
-            Minecraft.getMinecraft().getFramebuffer().bindFramebuffer(true);
+        if (outline != null || mask != null) {
+            int destination = GL11.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
+            if (outline != null) outline.deleteShaderGroup();
+            if (mask != null) mask.deleteFramebuffer();
+            OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, destination);
         }
         if (program != 0) GL20.glDeleteProgram(program);
+        outline = null;
+        mask = null;
+        batch = null;
         program = 0;
         failed = false;
     }
 
-    public static boolean render(float partial, List<BlockPos> positions, float red, float green, float blue) {
-        float opacity = BCConfig.TileEntityEspTransparency.getIntegerValue() / 100F;
-        if (positions.isEmpty() || opacity <= 0) return true;
-        if (failed || !OpenGlHelper.isFramebufferEnabled() || !org.lwjgl.opengl.GLContext.getCapabilities().OpenGL20) return false;
+    public static boolean render(float partial, Map<Integer, BlockBatch> batches, float opacity) {
+        if (failed || !OpenGlHelper.isFramebufferEnabled() || !GLContext.getCapabilities().OpenGL20) return false;
         Minecraft mc = Minecraft.getMinecraft();
         Framebuffer scene = mc.getFramebuffer();
-        int width = scene.framebufferWidth, height = scene.framebufferHeight;
-        if (width <= 0 || height <= 0 || mc.world == null) return true;
+        if (scene.framebufferWidth <= 0 || scene.framebufferHeight <= 0) return true;
         int previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-        if (program == 0) program = makeProgram();
-        if (program == 0) return false;
-        boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
-        boolean alpha = GL11.glIsEnabled(GL11.GL_ALPHA_TEST);
-        boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
-        boolean depthWrite = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
-        int activeTexture = GL11.glGetInteger(org.lwjgl.opengl.GL13.GL_ACTIVE_TEXTURE);
-        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
-        int texture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        boolean textured = GL11.glIsEnabled(GL11.GL_TEXTURE_2D);
-        int srcRGB = GL11.glGetInteger(org.lwjgl.opengl.GL14.GL_BLEND_SRC_RGB);
-        int dstRGB = GL11.glGetInteger(org.lwjgl.opengl.GL14.GL_BLEND_DST_RGB);
-        int srcAlpha = GL11.glGetInteger(org.lwjgl.opengl.GL14.GL_BLEND_SRC_ALPHA);
-        int dstAlpha = GL11.glGetInteger(org.lwjgl.opengl.GL14.GL_BLEND_DST_ALPHA);
-        GlStateManager.pushMatrix();
-        try {
-            if (mask == null || mask.framebufferWidth != width || mask.framebufferHeight != height) {
-                if (mask != null) mask.deleteFramebuffer();
-                mask = new Framebuffer(width, height, true);
-                mask.setFramebufferColor(0, 0, 0, 0);
-            }
-            if (outline == null) {
-                try {
-                    outline = new ShaderGroup(mc.getTextureManager(), mc.getResourceManager(), scene,
-                            new ResourceLocation("shaders/post/entity_outline.json"));
-                } catch (java.io.IOException ex) {
-                    failed = true;
-                    LogManager.getLogger("BluesClient").warn("Cannot load entity outline", ex);
-                    return false;
-                }
-            }
-            Framebuffer target = outline.getFramebufferRaw("final");
-            if (target.framebufferWidth != width || target.framebufferHeight != height || outlineWidth != width || outlineHeight != height) {
-                outline.createBindFramebuffers(width, height);
-                outlineWidth = width;
-                outlineHeight = height;
-            }
-            GlStateManager.depthMask(true);
-            mask.framebufferClear();
-            mask.bindFramebuffer(true);
-            GlStateManager.enableDepth();
-            GlStateManager.enableTexture2D();
-            GlStateManager.disableBlend();
-            GlStateManager.color(1, 1, 1, 1);
-            for (BlockPos pos : positions) {
-                IBlockState state = mc.world.getBlockState(pos);
-                double x = pos.getX() - mc.getRenderManager().viewerPosX;
-                double y = pos.getY() - mc.getRenderManager().viewerPosY;
-                double z = pos.getZ() - mc.getRenderManager().viewerPosZ;
-                if (state.getRenderType() == EnumBlockRenderType.MODEL) {
-                    mc.getTextureManager().bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
-                    GlStateManager.pushMatrix();
-                    try {
-                        GlStateManager.translate(x, y, z);
-                        IBlockState actual = state.getActualState(mc.world, pos);
-                        BlockRendererDispatcher dispatcher = mc.getBlockRendererDispatcher();
-                        // Draw world-oriented quads. renderBlockBrightness adds a 90-degree display rotation.
-                        dispatcher.getBlockModelRenderer().renderModelBrightnessColor(actual,
-                                dispatcher.getModelForState(actual), 1F, 1F, 1F, 1F);
-                    } finally {
-                        GlStateManager.popMatrix();
-                    }
-                }
-                TileEntity tile = mc.world.getTileEntity(pos);
-                if (tile != null && TileEntityRendererDispatcher.instance.getRenderer(tile) != null) {
-                    TileEntityRendererDispatcher.instance.render(tile, x, y, z, partial);
-                }
-            }
-            // Vanilla expects a solid team colour in "final", not textured model colours.
-            target.bindFramebuffer(true);
-            GlStateManager.disableDepth();
-            GlStateManager.depthMask(false);
-            GlStateManager.disableAlpha();
-            GlStateManager.disableBlend();
-            GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
-            mask.bindFramebufferTexture();
-            GL20.glUseProgram(program);
-            GL20.glUniform1i(GL20.glGetUniformLocation(program, "silhouette"), 1);
-            GL20.glUniform3f(GL20.glGetUniformLocation(program, "outlineColor"), red, green, blue);
-            drawQuad();
+        int destination = GL11.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
+        GL11.glGetInteger(GL11.GL_VIEWPORT, VIEWPORT);
+        try (EspRenderState ignored = new EspRenderState()) {
             GL20.glUseProgram(0);
-            GlStateManager.depthMask(true);
-            outline.render(partial);
-            scene.bindFramebuffer(true);
-            GlStateManager.disableDepth();
-            GlStateManager.depthMask(false);
-            GlStateManager.disableAlpha();
-            GlStateManager.enableBlend();
-            GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
-            target.bindFramebufferTexture();
-            GL20.glUseProgram(program);
-            GL20.glUniform1i(GL20.glGetUniformLocation(program, "silhouette"), 0);
-            GL20.glUniform1f(GL20.glGetUniformLocation(program, "opacity"), opacity);
-            drawQuad();
+            prepare(mc, scene);
+            for (Map.Entry<Integer, BlockBatch> entry : batches.entrySet()) {
+                if (entry.getValue().isEmpty()) continue;
+                GlStateManager.depthMask(true);
+                mask.framebufferClear();
+                mask.bindFramebuffer(true);
+                GlStateManager.enableDepth();
+                GlStateManager.depthFunc(GL11.GL_LEQUAL);
+                GlStateManager.enableAlpha();
+                GlStateManager.alphaFunc(GL11.GL_GREATER, .1F);
+                GlStateManager.disableBlend();
+                GlStateManager.color(1, 1, 1, 1);
+                batch.draw(mc, entry.getValue(), partial);
+                drawOutline(entry.getKey(), opacity, partial, destination);
+            }
             return true;
+        } catch (IOException | RuntimeException e) {
+            // A shader pack or modded model may not support this path. Keep the outline mode usable.
+            failed = true;
+            batch = null;
+            LogManager.getLogger("BluesClient").warn("Container glow unavailable, falling back to boxes", e);
+            return false;
         } finally {
             GL20.glUseProgram(previousProgram);
-            scene.bindFramebuffer(true);
-            GlStateManager.depthMask(depthWrite);
-            if (depth) GlStateManager.enableDepth(); else GlStateManager.disableDepth();
-            if (alpha) GlStateManager.enableAlpha(); else GlStateManager.disableAlpha();
-            GlStateManager.tryBlendFuncSeparate(srcRGB, dstRGB, srcAlpha, dstAlpha);
-            if (blend) GlStateManager.enableBlend(); else GlStateManager.disableBlend();
-            GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
-            GlStateManager.bindTexture(texture);
-            if (textured) GlStateManager.enableTexture2D(); else GlStateManager.disableTexture2D();
-            GlStateManager.setActiveTexture(activeTexture);
-            GlStateManager.color(1,1,1,1);
-            GlStateManager.popMatrix();
+            bindDestination(destination);
         }
+    }
+
+    private static void prepare(Minecraft mc, Framebuffer scene) throws IOException {
+        if (program == 0) {
+            program = makeProgram();
+            silhouetteUniform = GL20.glGetUniformLocation(program, "silhouette");
+            colorUniform = GL20.glGetUniformLocation(program, "outlineColor");
+            opacityUniform = GL20.glGetUniformLocation(program, "opacity");
+            batch = new BlockMaskBatch();
+        }
+        if (outline == null) {
+            outline = new ShaderGroup(mc.getTextureManager(), mc.getResourceManager(), scene,
+                    new ResourceLocation("shaders/post/entity_outline.json"));
+        }
+        int width = scene.framebufferWidth, height = scene.framebufferHeight;
+        if (mask == null || mask.framebufferWidth != width || mask.framebufferHeight != height) {
+            if (mask != null) mask.deleteFramebuffer();
+            mask = new Framebuffer(width, height, true);
+            mask.setFramebufferColor(0, 0, 0, 0);
+            outline.createBindFramebuffers(width, height);
+        }
+    }
+
+    private static void drawOutline(int rgb, float opacity, float partial, int destination) {
+        // Each colour gets an independent silhouette so overlapping warnings remain visible.
+        Framebuffer target = outline.getFramebufferRaw("final");
+        target.bindFramebuffer(true);
+        GlStateManager.disableCull();
+        GlStateManager.disableDepth();
+        GlStateManager.depthMask(false);
+        GlStateManager.disableAlpha();
+        GlStateManager.disableBlend();
+        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+        mask.bindFramebufferTexture();
+        GL20.glUseProgram(program);
+        GL20.glUniform1i(silhouetteUniform, 1);
+        GL20.glUniform3f(colorUniform, (rgb >> 16 & 255) / 255F, (rgb >> 8 & 255) / 255F, (rgb & 255) / 255F);
+        drawQuad();
+        GL20.glUseProgram(0);
+        GlStateManager.depthMask(true);
+        outline.render(partial);
+
+        bindDestination(destination);
+        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+        GlStateManager.disableDepth();
+        GlStateManager.disableCull();
+        GlStateManager.depthMask(false);
+        GlStateManager.disableAlpha();
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
+        target.bindFramebufferTexture();
+        GL20.glUseProgram(program);
+        GL20.glUniform1i(silhouetteUniform, 0);
+        GL20.glUniform1f(opacityUniform, opacity);
+        drawQuad();
+        GL20.glUseProgram(0);
+    }
+
+    private static void bindDestination(int destination) {
+        OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, destination);
+        GlStateManager.viewport(VIEWPORT.get(0), VIEWPORT.get(1), VIEWPORT.get(2), VIEWPORT.get(3));
     }
 
     private static void drawQuad() {
@@ -184,9 +161,7 @@ public final class ContainerGlowRenderer {
             return p;
         } catch (RuntimeException ex) {
             GL20.glDeleteProgram(p);
-            failed = true;
-            LogManager.getLogger("BluesClient").warn("Container glow shader unavailable", ex);
-            return 0;
+            throw ex;
         }
     }
 

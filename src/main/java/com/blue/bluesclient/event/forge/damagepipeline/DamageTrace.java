@@ -1,34 +1,96 @@
 package com.blue.bluesclient.event.forge.damagepipeline;
 
 import com.blue.bluesclient.config.BCConfig;
-import net.minecraft.client.Minecraft;
+import com.blue.bluesclient.event.forge.OutgoingDamageDisplayHandler;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.DamageSource;
 import net.minecraft.util.text.TextComponentString;
-import java.util.Locale;
-import net.minecraft.util.text.TextFormatting;
+
+import java.lang.ref.WeakReference;
 
 public final class DamageTrace implements AutoCloseable {
     private static final ThreadLocal<DamageTrace> CURRENT = new ThreadLocal<>();
-    private final DamageTrace parent;
-    private final EntityPlayerMP viewer;
-    private final String indent;
-    private final long firstTick;
-    private static java.lang.ref.WeakReference<Entity> lastTarget = new java.lang.ref.WeakReference<>(null);
+    private static WeakReference<Entity> lastTarget = new WeakReference<>(null);
     private static long targetStartTick;
-    private float criticalBase;
-    private float criticalBonus;
-    private Float criticalMultiplier;
+
+    private final DamageTrace parent;
+    private EntityPlayer viewer;
     private final Entity target;
-    private boolean awaitingPrimary;
-    private int step;
+    private final long firstTick;
+    private final DamageReport report;
+    private DamageSource primarySource, sweepSource;
+    private float primaryAmount, sweepAmount;
+    private int armorPasses;
     private Object listener;
 
-    public static String level(int level) {
-        String key = "enchantment.level." + level;
-        return net.minecraft.client.resources.I18n.hasKey(key)
-                ? net.minecraft.client.resources.I18n.format(key) : Integer.toString(level);
+    private DamageTrace(DamageTrace parent, EntityPlayer viewer, Entity target) {
+        this.parent = parent;
+        this.viewer = viewer;
+        this.target = target;
+        long now = target.world.getTotalWorldTime();
+        if (parent != null) {
+            firstTick = parent.firstTick;
+        } else {
+            if (lastTarget.get() != target) {
+                lastTarget = new WeakReference<>(target);
+                targetStartTick = now;
+            }
+            firstTick = targetStartTick;
+        }
+        report = new DamageReport(now - firstTick, target.getName());
+        CURRENT.set(this);
     }
+
+    public static DamageTrace begin(Entity actor, Entity target) {
+        if (!BCConfig.DamageDisplayPipeline.getBooleanValue() || target == null || target.world == null
+                || target.world.isRemote) return null;
+        DamageTrace parent = CURRENT.get();
+        EntityPlayer viewer = OutgoingDamageDisplayHandler.localAttacker(actor, target);
+        // Keep a separate scope for reflected/environmental hits inside a player attack.
+        // Otherwise their armor and absorption probes would write into the parent report.
+        if (viewer == null && parent == null) return null;
+        return new DamageTrace(parent, viewer, target);
+    }
+
+    // Capture the caller's value before a mob override can change it on the way to super.
+    public static void outgoing(DamageSource source, float amount, boolean sweep) {
+        DamageTrace trace = CURRENT.get();
+        if (trace == null) return;
+        if (sweep) {
+            trace.sweepSource = source;
+            trace.sweepAmount = amount;
+        } else {
+            // RLCombat can replace the damage source after the melee trace has begun.
+            trace.viewer = source == null ? null : OutgoingDamageDisplayHandler.localAttacker(source.getTrueSource(), trace.target);
+            trace.primarySource = source;
+            trace.primaryAmount = amount;
+        }
+    }
+
+    public static DamageTrace hit(Entity target, DamageSource source, float amount) {
+        DamageTrace parent = CURRENT.get();
+        if (parent != null && parent.listener == null && parent.target == target && parent.primarySource == source) {
+            parent.primarySource = null;
+            parent.report.attack(parent.primaryAmount);
+            return null; // The melee scope owns this hit and will flush it.
+        }
+        DamageTrace trace = begin(source.getTrueSource(), target);
+        if (trace != null) {
+            boolean sweep = parent != null && parent.sweepSource == source && parent.listener == null;
+            trace.report.attack(sweep ? parent.sweepAmount : amount);
+        }
+        return trace;
+    }
+
+    public static boolean active() { return CURRENT.get() != null; }
+
+    public static boolean targets(Entity entity) {
+        DamageTrace trace = CURRENT.get();
+        return trace != null && trace.target == entity;
+    }
+
+    public static DamageReport report() { return CURRENT.get().report; }
 
     public static Object swapListener(Object next) {
         DamageTrace trace = CURRENT.get();
@@ -37,101 +99,32 @@ public final class DamageTrace implements AutoCloseable {
         return previous;
     }
 
-    private DamageTrace(DamageTrace parent, EntityPlayerMP viewer, Entity target, String type) {
-        this.parent = parent;
-        this.viewer = viewer;
-        this.target = target;
-        awaitingPrimary = "melee".equals(type);
-        indent = parent == null ? "" : parent.indent + "    ";
-        if (parent != null) {
-            firstTick = parent.firstTick;
-        } else {
-            if (lastTarget.get() != target) {
-                lastTarget = new java.lang.ref.WeakReference<>(target);
-                targetStartTick = target.world.getTotalWorldTime();
-            }
-            firstTick = targetStartTick;
-        }
-    }
-
-    public static DamageTrace begin(Entity actor, Entity target, String type) {
-        if (target.world.isRemote || !BCConfig.DamageDisplayPipeline.getBooleanValue()) return null;
-        DamageTrace parent = CURRENT.get();
-        EntityPlayerMP viewer = parent == null ? local(actor) : parent.viewer;
-        if (viewer == null) viewer = local(target);
-        if (viewer == null) return null;
-        if (parent != null && parent.awaitingPrimary && parent.listener == null
-                && parent.target == target && "player".equals(type)) {
-            parent.awaitingPrimary = false;
-            return null;
-        }
-        DamageTrace trace = new DamageTrace(parent, viewer, target, type);
-        if (parent != null && parent.listener != null) line(label(parent.listener));
-        CURRENT.set(trace);
-        if (parent != null) trace.send("");
-        trace.send((parent == null ? "" : parent.indent + "└─ ") + TextFormatting.GOLD + TextFormatting.BOLD + "<tick "
-                + (target.world.getTotalWorldTime() - trace.firstTick) + "> 目标：" + target.getName()
-                + TextFormatting.RESET);
-        return trace;
-    }
-
-    private static EntityPlayerMP local(Entity entity) {
-        return entity instanceof EntityPlayerMP && entity.getUniqueID().equals(
-                Minecraft.getMinecraft().getSession().getProfile().getId()) ? (EntityPlayerMP) entity : null;
-    }
-
-    public static boolean active() { return CURRENT.get() != null; }
-
-    public static void line(String text) {
-        DamageTrace trace = CURRENT.get();
-        if (trace != null) trace.send(trace.indent + (++trace.step) + ". " + text);
-    }
-
-    private void send(String text) { viewer.sendMessage(new TextComponentString(text)); }
+    public static void line(String text) { report().line(text); }
 
     public static boolean showReduction(double before, double after) {
-        return active() && Math.abs(after - before) >= 0.001D;
+        return active() && DamageReport.changed(before, after);
     }
 
-    public static String number(double value) {
-        String formatted = String.format(Locale.ROOT, "%.2f", value);
-        if ("-0.00".equals(formatted)) return "0";
-        return formatted.endsWith(".00") ? formatted.substring(0, formatted.length() - 3) : formatted;
-    }
-
-    public static void attackTotal(float base, float bonus) {
+    public static int armorPasses() {
         DamageTrace trace = CURRENT.get();
-        trace.criticalBase = base;
-        trace.criticalBonus = bonus;
-        trace.criticalMultiplier = null;
-        summary("合计：" + number(bonus));
-        summary("总计：" + number(base) + "+" + number(bonus) + "=" + number(base + bonus));
+        return trace == null ? 0 : trace.armorPasses;
     }
 
-    public static void usedCriticalMultiplier(float multiplier) {
-        CURRENT.get().criticalMultiplier = multiplier;
-    }
-
-    public static void criticalResult(float combined) {
+    public static void armorReduction(double before, double after) {
         DamageTrace trace = CURRENT.get();
-        String formula = trace.criticalMultiplier == null ? "" :
-                number(trace.criticalBase) + "*" + Float.toString(trace.criticalMultiplier)
-                        + "+" + number(trace.criticalBonus) + "=";
-        summary("合计：" + formula + number(combined));
+        if (trace == null) return;
+        // Count unchanged armor calls too, so the SME fallback cannot log the same pass twice.
+        trace.armorPasses++;
+        trace.report.damageResult((float) Math.max(0, after));
+        if (showReduction(before, after)) line("护甲减伤：" + number(before) + "->" + number(after));
     }
 
-    public static void rejected() {
-        DamageTrace trace = CURRENT.get();
-        if (trace != null) trace.send(trace.indent + TextFormatting.RED + "LivingAttackEvent：false" + TextFormatting.RESET);
-    }
+    public static String number(double value) { return DamageReport.number(value); }
 
-    public static void section(String name) {
-        summary("-" + name + "-");
-    }
-
-    public static void summary(String text) {
-        DamageTrace trace = CURRENT.get();
-        if (trace != null) trace.send(trace.indent + TextFormatting.GREEN + text + TextFormatting.RESET);
+    public static String level(int level) {
+        String key = "enchantment.level." + level;
+        return net.minecraft.client.resources.I18n.hasKey(key)
+                ? net.minecraft.client.resources.I18n.format(key) : Integer.toString(level);
     }
 
     public static String label(Object listener) {
@@ -144,8 +137,18 @@ public final class DamageTrace implements AutoCloseable {
         return owner.substring(owner.lastIndexOf('.') + 1) + "." + words[words.length - 1];
     }
 
+    @Override
     public void close() {
         if (parent == null) CURRENT.remove();
         else CURRENT.set(parent);
+        if (viewer == null) return;
+
+        DamageTrace caller = parent;
+        while (caller != null && caller.viewer == null) caller = caller.parent;
+        if (caller != null) {
+            caller.report.nested(caller.listener == null ? null : label(caller.listener), report);
+            return;
+        }
+        for (String line : report.render()) viewer.sendMessage(new TextComponentString(line));
     }
 }

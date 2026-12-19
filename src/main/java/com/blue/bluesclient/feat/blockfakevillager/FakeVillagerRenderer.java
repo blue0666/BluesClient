@@ -22,9 +22,6 @@ public class FakeVillagerRenderer {
                 if (FakeVillagerHandler.isTrapVillager(entity)){
                     FakeVillagerRenderer.renderGlowing(entity);
                 }
-                else if (((EntityVillager) entity).getProfession() == 1) {
-                    entity.setGlowing(true);
-                }
             }
         }
     }
@@ -66,17 +63,10 @@ public class FakeVillagerRenderer {
 
         for (Entity entity : world.loadedEntityList) {
             if (!(entity instanceof EntityVillager)) continue;
-            if (!FakeVillagerHandler.isTrapVillager(entity)
-                    && ((EntityVillager) entity).getProfession() == 1) {
-                entity.setGlowing(false);
-                continue;
-            }
-
-            entity.setGlowing(false);
-
             String entry = entity.getCachedUniqueIdString();
             ScorePlayerTeam team = board.getPlayersTeam(entry);
             if (team != null && TEAM_NAME.equals(team.getName())) {
+                entity.setGlowing(false);
                 board.removePlayerFromTeam(entry, team);
             }
         }

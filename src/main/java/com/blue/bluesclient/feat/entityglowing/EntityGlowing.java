@@ -1,38 +1,42 @@
 package com.blue.bluesclient.feat.entityglowing;
 
-import atomicstryker.infernalmobs.common.InfernalMobsCore;
-import atomicstryker.infernalmobs.common.MobModifier;
-import atomicstryker.infernalmobs.common.mods.MM_Rust;
 import com.blue.bluesclient.config.BCConfig;
 import fi.dy.masa.malilib.config.options.ConfigBoolean;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityLivingBase;
-import net.minecraftforge.fml.common.Loader;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Predicate;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Function;
 
 public class EntityGlowing {
-    private static final List<Predicate<Entity>> ENTRIES = new ArrayList<>();
+    private static final Map<ConfigBoolean, Function<Entity, Integer>> RULES = new LinkedHashMap<>();
 
-    public static boolean shouldGlow(Entity entity){
-        return ENTRIES.stream().anyMatch(x -> x.test(entity));
+    private static void register(ConfigBoolean toggle, Function<Entity, Integer> rule) {
+        RULES.put(toggle, rule);
     }
 
-    public static boolean isRust(Entity entity){
-        if (!(entity instanceof EntityLivingBase)){return false;}
-        if (!Loader.isModLoaded("infernalmobs")) return false;
-        MobModifier mod = InfernalMobsCore.getMobModifiers((EntityLivingBase) entity);
-        if (mod == null) return false;
-        return mod.containsModifierClass(MM_Rust.class);
+    static {
+        register(BCConfig.BlockFakeLibrarianTrade, entity ->
+                com.blue.bluesclient.feat.blockfakevillager.FakeVillagerHandler.isTrapVillager(entity) ? 0xFF5555 : null);
+        register(BCConfig.HighlightVillager, VillagerSettings::colorFor);
+        register(BCConfig.HighlightEliteMob, EliteSettings::colorFor);
     }
 
-    private static void register(ConfigBoolean config, Predicate<Entity> predicate) {
-        ENTRIES.add(entity -> config.getBooleanValue() && predicate.test(entity));
+    static boolean enabled() {
+        return RULES.keySet().stream().anyMatch(ConfigBoolean::getBooleanValue);
     }
 
-    static{
-        register(BCConfig.HighlightRustMob,EntityGlowing::isRust);
+    public static boolean shouldGlow(Entity entity) {
+        return getColor(entity) != null;
+    }
+
+    static Integer getColor(Entity entity) {
+        for (Map.Entry<ConfigBoolean, Function<Entity, Integer>> entry : RULES.entrySet()) {
+            if (entry.getKey().getBooleanValue()) {
+                Integer color = entry.getValue().apply(entity);
+                if (color != null) return color;
+            }
+        }
+        return null;
     }
 }

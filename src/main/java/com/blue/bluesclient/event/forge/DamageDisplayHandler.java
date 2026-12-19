@@ -11,7 +11,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.text.TextComponentString;
-import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
@@ -27,10 +26,6 @@ public class DamageDisplayHandler {
     private static float lastRemainingHp = 0.0F;
     private static String lastType = "unknown";
     private static String lastFrom = "-";
-
-    private static String redTag(String tag) {
-        return TextFormatting.RED + "[" + tag + "]" + TextFormatting.RESET;
-    }
 
     private static void send(EntityPlayer player, String msg) {
         player.sendMessage(new TextComponentString(msg));
@@ -81,16 +76,12 @@ public class DamageDisplayHandler {
         lastType = type;
         lastFrom = from;
 
-        send(player, redTag("原始伤害") + String.format(
-                " 数值:%.2f | 类型:%s | 来源:%s",
-                amount, type, from));
+        send(player, DamageDisplayText.raw(amount, type, from));
 
         // FirstAid 秒杀分支不会发 FirstAidLivingDamageEvent
         if (isFaInstantKillAmount(amount)) {
             float actual = lastRemainingHp; // 部位被清空，实际≈受伤前全部可扣
-            send(player, redTag("实际伤害") + String.format(
-                    " 数值:%.2f | 类型:%s | 未分摊:- | 各部位:ALL | 来源:%s",
-                    actual, type, from));
+            send(player, DamageDisplayText.actual(actual, type, null, "ALL", from));
             shownActualThisHit = true;
         }
     }
@@ -116,7 +107,7 @@ public class DamageDisplayHandler {
             if (delta > 0.001F) {
                 totalTaken += delta;
                 if (parts.length() > 0) parts.append(", ");
-                parts.append(part.name()).append(':').append(String.format("%.1f", delta));
+                parts.append(DamageDisplayText.part(part.name(), delta));
             }
         }
 
@@ -124,12 +115,8 @@ public class DamageDisplayHandler {
         DamageSource source = event.getSource();
         String type = source != null ? source.getDamageType() : "unknown";
 
-        send(player, redTag("实际伤害") + String.format(
-                " 数值:%.2f | 类型:%s | 未分摊:%.2f | 各部位:%s",
-                totalTaken,
-                type,
-                left,
-                parts.length() == 0 ? "-" : parts.toString()));
+        send(player, DamageDisplayText.actual(totalTaken, type, left,
+                parts.length() == 0 ? "-" : parts.toString(), null));
         shownActualThisHit = true;
     }
 
@@ -150,9 +137,7 @@ public class DamageDisplayHandler {
         String from = describeSource(source);
         if ("-".equals(from) || from == null) from = lastFrom;
 
-        send(player, redTag("实际伤害") + String.format(
-                " 数值:%.2f | 类型:%s | 未分摊:- | 各部位:- | 来源:%s",
-                actual, type, from));
+        send(player, DamageDisplayText.actual(actual, type, null, "-", from));
         shownActualThisHit = true;
     }
 

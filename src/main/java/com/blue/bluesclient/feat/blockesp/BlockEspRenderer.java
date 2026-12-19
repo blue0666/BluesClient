@@ -1,88 +1,49 @@
 package com.blue.bluesclient.feat.blockesp;
 
 import com.blue.bluesclient.config.BCConfig;
+import com.blue.bluesclient.feat.blockesp.glow.BlockBatch;
 import com.blue.bluesclient.feat.blockesp.glow.ContainerGlowRenderer;
-import net.minecraft.block.state.IBlockState;
+import com.blue.bluesclient.feat.blockesp.glow.ContainerOutlineRenderer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.RenderGlobal;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
-import org.lwjgl.opengl.GL11;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
+/** The render thread owns the per-colour batches. Both modes use the same visibility test. */
 public final class BlockEspRenderer {
-    private BlockEspRenderer() {
-    }
+    private static final Map<Integer, BlockBatch> VISIBLE = new LinkedHashMap<>();
 
-    public static void prerender(RenderWorldLastEvent event){
-        if (BCConfig.TileEntityEsp.getBooleanValue()) {
-            render(event, BlockEspStore.getNormal(), 1, 1, 1);
-        }
-        if(BCConfig.WitherSpawnerEsp.getBooleanValue()){BlockEspRenderer.render(event,BlockEspStore.getWither(),1,1,0);}
-        if(BCConfig.GorgonSpawnerEsp.getBooleanValue()){BlockEspRenderer.render(event,BlockEspStore.getGorgon(),1,0,0);}
-        if(BCConfig.ElderGuardianSpawnerEsp.getBooleanValue()){BlockEspRenderer.render(event,BlockEspStore.getElderguardian(),1,1,0);}
-    }
+    private BlockEspRenderer() {}
 
-    public static void render(RenderWorldLastEvent event, List<BlockPos> positions, float red, float green, float blue) {
-        if (BCConfig.TileEntityEspMode.getOptionListValue() == TileEntityEspMode.GLOW
-                && ContainerGlowRenderer.render(event.getPartialTicks(), positions, red, green, blue)) return;
+    public static void prerender(RenderWorldLastEvent event) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc.world == null || mc.player == null) {
+        if (mc.world == null || mc.player == null || !BlockEspStore.hasTargets()) {
+            VISIBLE.clear();
+            return;
+        }
+        float opacity = BCConfig.TileEntityEspTransparency.getIntegerValue() / 100F;
+        if (opacity <= 0) {
+            VISIBLE.clear();
             return;
         }
 
-        if (positions.isEmpty()) {
-            return;
-        }
+        RenderManager camera = mc.getRenderManager();
+        Frustum frustum = new Frustum();
+        frustum.setPosition(camera.viewerPosX, camera.viewerPosY, camera.viewerPosZ);
+        VISIBLE.values().forEach(BlockBatch::clear);
+        BlockEspStore.collectVisible(frustum, VISIBLE);
+        if (VISIBLE.values().stream().allMatch(BlockBatch::isEmpty)) return;
 
-        float partialTicks = event.getPartialTicks();
-        Entity view = mc.getRenderViewEntity();
-        if (view == null) {
-            view = mc.player;
-        }
+        if (BCConfig.TileEntityEspMode.getOptionListValue() == TileEntityEspMode.GLOW
+                && ContainerGlowRenderer.render(event.getPartialTicks(), VISIBLE, opacity)) return;
+        ContainerOutlineRenderer.render(VISIBLE, opacity);
+    }
 
-        double vx = view.lastTickPosX + (view.posX - view.lastTickPosX) * partialTicks;
-        double vy = view.lastTickPosY + (view.posY - view.lastTickPosY) * partialTicks;
-        double vz = view.lastTickPosZ + (view.posZ - view.lastTickPosZ) * partialTicks;
-
-        GlStateManager.pushMatrix();
-        GlStateManager.disableTexture2D();
-        GlStateManager.disableDepth();
-        GlStateManager.depthMask(false);
-        GlStateManager.enableBlend();
-        GlStateManager.tryBlendFuncSeparate(
-                GlStateManager.SourceFactor.SRC_ALPHA,
-                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-                GlStateManager.SourceFactor.ONE,
-                GlStateManager.DestFactor.ZERO
-        );
-        GL11.glLineWidth(3.0F);
-
-        float alpha = BCConfig.TileEntityEspTransparency.getIntegerValue()/100.0F;
-
-        for (BlockPos pos : positions) {
-            IBlockState state = mc.world.getBlockState(pos);
-
-            AxisAlignedBB bb2 = state
-                    .getSelectedBoundingBox(mc.world, pos)
-                    .grow(0.002D)
-                    .offset(-vx, -vy, -vz);
-
-            RenderGlobal.drawSelectionBoundingBox(
-                    bb2, red, green, blue, alpha
-            );
-        }
-
-        GlStateManager.glLineWidth(1.0F);
-        GlStateManager.enableDepth();
-        GlStateManager.depthMask(true);
-        GlStateManager.enableTexture2D();
-        GlStateManager.disableBlend();
-        GlStateManager.popMatrix();
+    public static void release() {
+        VISIBLE.clear();
+        ContainerGlowRenderer.release();
     }
 }

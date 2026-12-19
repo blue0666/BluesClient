@@ -16,7 +16,7 @@ public abstract class ProtectionTraceMixin {
     private int blues$protection(Enchantment enchantment, int level, DamageSource source, Operation<Integer> original) {
         int points = original.call(enchantment, level, source);
         if (points != 0 && DamageTrace.active()) {
-            DamageTrace.line(enchantment.getRegistryName() + " " + DamageTrace.level(level)
+            DamageTrace.report().protectionLine(enchantment.getRegistryName() + " " + DamageTrace.level(level)
                     + "：EPF " + damageModifier + "->" + (damageModifier + points));
         }
         return points;
